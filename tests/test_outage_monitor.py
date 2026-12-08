@@ -10,6 +10,7 @@ from src.outage_monitor import (
     has_reportable_tomorrow,
     merge_changes,
     normalize_intervals,
+    build_caption,
     send_telegram_photo,
     time_to_slot,
 )
@@ -65,6 +66,41 @@ class ModelTests(unittest.TestCase):
         after[12:16] = (OFF_CONFIRMED,) * 4
         changes = merge_changes(before, tuple(after))
         self.assertEqual(changes, [(12, 16, ON, OFF_CONFIRMED)])
+
+    def test_caption_without_previous_data_has_no_was_fields(self):
+        slots = list((ON,) * SLOT_COUNT)
+        slots[24:39] = (OFF_CONFIRMED,) * 15
+        caption = build_caption("GPV4.1", "2026-12-08", tuple(slots), None, False)
+
+        self.assertIn("⚫️ Без світла:", caption)
+        self.assertIn("• 12:00 – 19:30", caption)
+        self.assertIn("Разом без світла: 7 год 30 хв", caption)
+        self.assertNotIn("Було:", caption)
+        self.assertNotIn("було", caption)
+
+    def test_caption_with_previous_data_without_outages_lists_was_zero(self):
+        slots = (ON,) * SLOT_COUNT
+        caption = build_caption("GPV4.1", "2026-12-08", slots, slots, False)
+
+        self.assertIn("Було: відключень немає", caption)
+        self.assertIn("Разом без світла: 0 хв (було 0 хв)", caption)
+
+    def test_caption_with_previous_data_lists_was_and_new_duration(self):
+        before = list((ON,) * SLOT_COUNT)
+        before[24:39] = (OFF_CONFIRMED,) * 15
+        before[46:48] = (OFF_CONFIRMED,) * 2
+
+        slots = list((ON,) * SLOT_COUNT)
+        slots[24:38] = (OFF_CONFIRMED,) * 14
+        slots[44:48] = (OFF_CONFIRMED,) * 4
+
+        caption = build_caption("GPV4.1", "2026-12-08", tuple(slots), tuple(before), False)
+
+        self.assertIn("⚫️ Без світла:", caption)
+        self.assertIn("• 12:00 – 19:00", caption)
+        self.assertIn("• 22:00 – 24:00", caption)
+        self.assertIn("Було: 12:00 – 19:30, 23:00 – 24:00", caption)
+        self.assertIn("Разом без світла: 9 год (було 8 год 30 хв)", caption)
 
 
 class DisconScheduleTests(unittest.TestCase):

@@ -138,16 +138,80 @@ def state_name(state: str) -> str:
     }[state]
 
 
+def format_duration(minutes: int) -> str:
+    hours, rest = divmod(minutes, 60)
+    if rest:
+        return f"{hours} год {rest} хв" if hours else f"{rest} хв"
+    return f"{hours} год" if hours else "0 хв"
+
+
+def state_intervals(slots: tuple[str, ...], state: str) -> list[tuple[int, int]]:
+    intervals = []
+    index = 0
+    while index < SLOT_COUNT:
+        if slots[index] != state:
+            index += 1
+            continue
+        start = index
+        index += 1
+        while index < SLOT_COUNT and slots[index] == state:
+            index += 1
+        intervals.append((start, index))
+    return intervals
+
+
+def format_intervals(intervals: list[tuple[int, int]]) -> str:
+    return ", ".join(f"{slot_to_time(start)} – {slot_to_time(end)}" for start, end in intervals)
+
+
 def build_caption(queue: str, schedule_date: str, slots: tuple[str, ...], before: tuple[str, ...] | None, is_tomorrow: bool) -> str:
-    changes = merge_changes(before, slots)
     prefix = "Графік на завтра" if is_tomorrow else ("Перший графік на сьогодні" if before is None else "Зміна графіка")
-    lines = [prefix, f"Дата: {schedule_date}", f"Черга: {queue}", f"Тривалість: {duration_text(slots)}"]
+    confirmed_intervals = state_intervals(slots, OFF_CONFIRMED)
+    possible_intervals = state_intervals(slots, OFF_POSSIBLE)
+    confirmed_minutes = sum(end - start for start, end in confirmed_intervals) * 30
+    possible_minutes = sum(end - start for start, end in possible_intervals) * 30
+
+    lines = [prefix, f"Дата: {schedule_date}", f"Черга: {queue}"]
+
+    if confirmed_intervals:
+        lines.extend(["", "⚫️ Без світла:"])
+        lines.extend(f"• {format_intervals([(start, end)])}" for start, end in confirmed_intervals)
+
+    if possible_intervals:
+        lines.extend(["", "🟡 Можливе відключення:"])
+        lines.extend(f"• {format_intervals([(start, end)])}" for start, end in possible_intervals)
+
     if before is not None:
-        lines.append(f"Було → стало: {duration_text(before)} → {duration_text(slots)}")
-    if changes:
-        lines.append("Зміни:")
-        for start, end, old_state, new_state in changes:
-            lines.append(f"• {slot_to_time(start)}–{slot_to_time(end)}: {state_name(old_state)} → {state_name(new_state)}")
+        before_confirmed = state_intervals(before, OFF_CONFIRMED)
+        before_possible = state_intervals(before, OFF_POSSIBLE)
+        if before_confirmed:
+            lines.extend(["", f"Було: {format_intervals(before_confirmed)}"])
+        elif before_possible:
+            lines.extend(["", f"Було можливе: {format_intervals(before_possible)}"])
+        else:
+            lines.extend(["", "Було: відключень немає"])
+
+    total_minutes = confirmed_minutes
+    if possible_minutes:
+        total_text = f"{format_duration(confirmed_minutes)} точно + до {format_duration(possible_minutes)} можливих"
+    else:
+        total_text = format_duration(confirmed_minutes)
+
+    if before is not None:
+        before_confirmed_minutes = sum(end - start for start, end in state_intervals(before, OFF_CONFIRMED)) * 30
+        before_possible_minutes = sum(end - start for start, end in state_intervals(before, OFF_POSSIBLE)) * 30
+        if before_confirmed_minutes:
+            before_text = format_duration(before_confirmed_minutes)
+            if before_possible_minutes:
+                before_text = f"{before_text} точно + до {format_duration(before_possible_minutes)} можливих"
+        elif before_possible_minutes:
+            before_text = f"до {format_duration(before_possible_minutes)} можливих"
+        else:
+            before_text = "0 хв"
+        lines.extend(["", f"Разом без світла: {total_text} (було {before_text})"])
+    else:
+        lines.extend(["", f"Разом без світла: {total_text}"])
+
     return "\n".join(lines)
 
 
