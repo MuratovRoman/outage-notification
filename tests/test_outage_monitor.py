@@ -6,6 +6,7 @@ from src.outage_monitor import (
     OFF_POSSIBLE,
     ON,
     SLOT_COUNT,
+    has_confirmed_slots,
     merge_changes,
     normalize_intervals,
     time_to_slot,
@@ -37,6 +38,15 @@ class ModelTests(unittest.TestCase):
         self.assertEqual(time_to_slot("00:00"), 0)
         self.assertEqual(time_to_slot("23:30"), 47)
         self.assertEqual(time_to_slot("24:00"), 48)
+
+    def test_possible_only_tomorrow_has_no_confirmed_slots(self):
+        possible_only = (OFF_POSSIBLE,) * SLOT_COUNT
+        self.assertFalse(has_confirmed_slots(possible_only))
+
+    def test_confirmed_on_or_off_is_reportable(self):
+        mixed = (OFF_POSSIBLE,) * SLOT_COUNT
+        mixed = mixed[:10] + (ON,) + mixed[11:]
+        self.assertTrue(has_confirmed_slots(mixed))
 
     def test_real_slot_change_is_reported(self):
         before = (ON,) * SLOT_COUNT
