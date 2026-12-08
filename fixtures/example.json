@@ -1,0 +1,10 @@
+{
+  "today": [
+    {"start": "06:00", "end": "08:00", "state": "OFF_CONFIRMED"},
+    {"start": "18:00", "end": "20:00", "state": "OFF_CONFIRMED"}
+  ],
+  "tomorrow": [
+    {"start": "00:30", "end": "02:00", "state": "OFF_POSSIBLE"},
+    {"start": "11:00", "end": "13:30", "state": "OFF_CONFIRMED"}
+  ]
+}
