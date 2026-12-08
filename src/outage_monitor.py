@@ -171,7 +171,8 @@ def build_caption(queue: str, schedule_date: str, slots: tuple[str, ...], before
     confirmed_minutes = sum(end - start for start, end in confirmed_intervals) * 30
     possible_minutes = sum(end - start for start, end in possible_intervals) * 30
 
-    lines = [prefix, f"Дата: {schedule_date}", f"Черга: {queue}"]
+    queue_label = queue[3:] if queue.upper().startswith("GPV") else queue
+    lines = [prefix, f"Дата: {schedule_date}", f"Черга: {queue_label}"]
 
     if confirmed_intervals:
         lines.extend(["", "⚫️ Без світла:"])

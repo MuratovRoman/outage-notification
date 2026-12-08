@@ -72,6 +72,8 @@ class ModelTests(unittest.TestCase):
         slots[24:39] = (OFF_CONFIRMED,) * 15
         caption = build_caption("GPV4.1", "2026-12-08", tuple(slots), None, False)
 
+        self.assertIn("Черга: 4.1", caption)
+        self.assertNotIn("GPV", caption)
         self.assertIn("⚫️ Без світла:", caption)
         self.assertIn("• 12:00 – 19:30", caption)
         self.assertIn("Разом без світла: 7 год 30 хв", caption)
