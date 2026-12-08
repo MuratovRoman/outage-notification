@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import Mock, patch
 
-from src.draw_ring import draw_ring
+from src.draw_ring import HOUR_COUNT, draw_ring
 from src.outage_monitor import (
     OFF_CONFIRMED,
     OFF_POSSIBLE,
@@ -117,6 +117,9 @@ class DisconScheduleTests(unittest.TestCase):
         self.assertEqual(expand_status("maybe"), [OFF_POSSIBLE, OFF_POSSIBLE])
         self.assertEqual(expand_status("first"), [OFF_CONFIRMED, ON])
         self.assertEqual(expand_status("second"), [ON, OFF_CONFIRMED])
+
+    def test_ring_uses_24_hour_sectors(self):
+        self.assertEqual(HOUR_COUNT, 24)
 
     def test_png_is_generated_in_memory(self):
         png = draw_ring("GPV4.1", "2026-12-08", (ON,) * 48, (OFF_CONFIRMED,) * 48)

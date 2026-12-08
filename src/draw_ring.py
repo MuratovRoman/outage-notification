@@ -9,6 +9,7 @@ from PIL import Image, ImageDraw, ImageFont
 ON = "ON"
 OFF_CONFIRMED = "OFF_CONFIRMED"
 OFF_POSSIBLE = "OFF_POSSIBLE"
+HOUR_COUNT = 24
 
 
 def format_ring_minutes(minutes: int) -> str:
@@ -27,31 +28,53 @@ def draw_ring(queue: str, schedule_date: str, before: tuple[str, ...] | None, af
     draw = ImageDraw.Draw(image)
     old = before or (ON,) * 48
 
-    for index, (old_state, new_state) in enumerate(zip(old, after)):
-        start_angle = -90 + index * 7.5
+    def slot_color(old_state: str, new_state: str) -> str:
         if old_state == new_state:
-            color = {
+            return {
                 ON: "#77A86B",
                 OFF_CONFIRMED: "#9E3A42",
                 OFF_POSSIBLE: "#F1C75B",
             }[new_state]
-        elif new_state == OFF_CONFIRMED:
-            color = "#D86A70"
-        elif old_state == OFF_CONFIRMED:
-            color = "#71A45F"
-        elif new_state == OFF_POSSIBLE:
-            color = "#F1C75B"
-        else:
-            color = "#71A45F"
+        if new_state == OFF_CONFIRMED:
+            return "#D86A70"
+        if old_state == OFF_CONFIRMED:
+            return "#71A45F"
+        if new_state == OFF_POSSIBLE:
+            return "#F1C75B"
+        return "#71A45F"
 
-        draw.pieslice(
-            (center - outer, center - outer, center + outer, center + outer),
-            start=start_angle,
-            end=start_angle + 7.5,
-            fill=color,
-            outline="#F7F5F0",
-            width=2,
+    for hour in range(HOUR_COUNT):
+        sector_start = -90 + hour * 15
+        for half in range(2):
+            slot_index = hour * 2 + half
+            draw.pieslice(
+                (center - outer, center - outer, center + outer, center + outer),
+                start=sector_start + half * 7.5,
+                end=sector_start + (half + 1) * 7.5,
+                fill=slot_color(old[slot_index], after[slot_index]),
+            )
+
+        hour_angle = math.radians(sector_start + 7.5)
+        label_radius = (outer + inner) / 2
+        label_x = center + label_radius * math.cos(hour_angle)
+        label_y = center + label_radius * math.sin(hour_angle)
+        draw.text(
+            (label_x, label_y),
+            f"{hour:02d}",
+            fill="#403F3A",
+            font=_font(18),
+            anchor="mm",
+            stroke_width=2,
+            stroke_fill="#F7F5F0",
         )
+
+    for hour in range(HOUR_COUNT):
+        angle = math.radians(-90 + hour * 15)
+        inner_x = center + inner * math.cos(angle)
+        inner_y = center + inner * math.sin(angle)
+        outer_x = center + outer * math.cos(angle)
+        outer_y = center + outer * math.sin(angle)
+        draw.line((inner_x, inner_y, outer_x, outer_y), fill="#F7F5F0", width=3)
 
     draw.ellipse(
         (center - inner, center - inner, center + inner, center + inner),
@@ -59,13 +82,6 @@ def draw_ring(queue: str, schedule_date: str, before: tuple[str, ...] | None, af
         outline="#D8D4CA",
         width=4,
     )
-
-    for hour in (0, 6, 12, 18):
-        angle = math.radians(-90 + hour * 15)
-        radius = outer + 28
-        x = center + radius * math.cos(angle)
-        y = center + radius * math.sin(angle)
-        draw.text((x, y), f"{hour:02d}", fill="#403F3A", font=_font(22), anchor="mm")
 
     before_confirmed = sum(state == OFF_CONFIRMED for state in old) * 30
     before_possible = sum(state == OFF_POSSIBLE for state in old) * 30
@@ -75,7 +91,8 @@ def draw_ring(queue: str, schedule_date: str, before: tuple[str, ...] | None, af
     after_text = format_ring_minutes(after_confirmed + after_possible)
 
     draw.text((center, center - 82), schedule_date, fill="#403F3A", font=_font(34), anchor="mm")
-    draw.text((center, center - 34), f"Черга {queue}", fill="#403F3A", font=_font(26), anchor="mm")
+    queue_label = queue[3:] if queue.upper().startswith("GPV") else queue
+    draw.text((center, center - 34), f"Черга {queue_label}", fill="#403F3A", font=_font(26), anchor="mm")
     draw.text((center, center + 24), f"{before_text} → {after_text}", fill="#403F3A", font=_font(34), anchor="mm")
 
     output = BytesIO()
