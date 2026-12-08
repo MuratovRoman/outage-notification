@@ -85,8 +85,12 @@ def duration_text(slots: tuple[str, ...]) -> str:
     return "відключень немає"
 
 
-def has_confirmed_slots(slots: tuple[str, ...]) -> bool:
-    return any(state in (ON, OFF_CONFIRMED) for state in slots)
+def has_reportable_tomorrow(slots: tuple[str, ...]) -> bool:
+    if len(slots) != SLOT_COUNT:
+        return False
+    if all(state == ON for state in slots):
+        return True
+    return OFF_CONFIRMED in slots
 
 
 def merge_changes(before: tuple[str, ...] | None, after: tuple[str, ...]) -> list[tuple[int, int, str, str]]:
@@ -227,7 +231,7 @@ def main() -> None:
                 today,
             ))
 
-        if tomorrow and has_confirmed_slots(tomorrow):
+        if tomorrow and has_reportable_tomorrow(tomorrow):
             tomorrow_changes = merge_changes(tomorrow_before, tomorrow)
             if tomorrow_before is None or tomorrow_changes:
                 notifications.append((
