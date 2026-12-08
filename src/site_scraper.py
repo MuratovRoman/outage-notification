@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-from datetime import date, timedelta
 
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 from playwright.sync_api import sync_playwright
@@ -33,11 +32,10 @@ def fetch_payload(url: str, queue: str, today_date: str, timeout_ms: int = 30000
             browser.close()
 
     fact = extract_assignment(html, "fact")
-    preset = extract_assignment(html, "preset")
-    if fact is None or preset is None:
+    if fact is None:
         if "Incapsula" in html or "_Incapsula_Resource" in html:
             raise ScheduleFetchError("DTEK returned a protection challenge")
-        raise ScheduleFetchError("Could not find DisconSchedule fact/preset")
+        raise ScheduleFetchError("Could not find DisconSchedule fact")
 
     fact_data = fact.get("data", {})
     today_epoch = str(fact.get("today", ""))
@@ -50,19 +48,31 @@ def fetch_payload(url: str, queue: str, today_date: str, timeout_ms: int = 30000
     today_intervals = hourly_statuses_to_intervals(today_row[queue])
 
     tomorrow_intervals: tuple[str, ...] | None = None
-    try:
-        tomorrow = date.fromisoformat(today_date) + timedelta(days=1)
-        weekday = str(tomorrow.isoweekday())
-        preset_row = preset.get("data", {}).get(queue, {}).get(weekday)
-        if isinstance(preset_row, dict):
-            tomorrow_intervals = hourly_statuses_to_intervals(preset_row)
-    except ValueError:
-        pass
+    fact_tomorrow_row = find_next_fact_row(fact_data, today_epoch)
+    if isinstance(fact_tomorrow_row, dict) and queue in fact_tomorrow_row:
+        tomorrow_intervals = hourly_statuses_to_intervals(fact_tomorrow_row[queue])
 
     return {
         "today": today_intervals,
         "tomorrow": tomorrow_intervals or (),
     }
+
+
+def find_next_fact_row(fact_data: dict, today_epoch: str) -> dict | None:
+    try:
+        base_epoch = int(today_epoch)
+        later_epochs = sorted(
+            int(epoch)
+            for epoch in fact_data
+            if int(epoch) > base_epoch
+        )
+    except (TypeError, ValueError, OverflowError):
+        return None
+
+    if not later_epochs:
+        return None
+    row = fact_data.get(str(later_epochs[0]))
+    return row if isinstance(row, dict) else None
 
 
 def extract_assignment(html: str, name: str) -> dict | None:

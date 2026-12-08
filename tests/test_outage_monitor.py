@@ -14,7 +14,7 @@ from src.outage_monitor import (
     send_telegram_photo,
     time_to_slot,
 )
-from src.site_scraper import expand_status, extract_assignment
+from src.site_scraper import expand_status, extract_assignment, find_next_fact_row
 
 
 class ModelTests(unittest.TestCase):
@@ -110,6 +110,16 @@ class DisconScheduleTests(unittest.TestCase):
         html = 'text\nDisconSchedule.fact = {"today":1796680800,"data":{}};\ntext'
         payload = extract_assignment(html, "fact")
         self.assertEqual(payload["today"], 1796680800)
+
+    def test_finds_next_fact_row_without_weekly_preset(self):
+        fact_data = {
+            "1796680800": {"GPV4.1": {"1": "no"}},
+            "1796767200": {"GPV4.1": {"1": "yes"}},
+        }
+
+        row = find_next_fact_row(fact_data, "1796680800")
+
+        self.assertEqual(row, {"GPV4.1": {"1": "yes"}})
 
     def test_status_expansion(self):
         self.assertEqual(expand_status("yes"), [ON, ON])
