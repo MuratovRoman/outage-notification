@@ -15,7 +15,7 @@ python -m unittest discover -s tests -v
 
 ```bash
 export TELEGRAM_BOT_TOKEN="токен-від-BotFather"
-export TELEGRAM_CHAT_ID="ваш-chat-id"
+export TELEGRAM_CHANNEL_ID="числовий-ID-каналу"
 python -m src.outage_monitor --queue GPV4.1 --date 2026-12-08 --notify
 ```
 
@@ -24,6 +24,8 @@ python -m src.outage_monitor --queue GPV4.1 --date 2026-12-08 --notify
 Додайте у `Settings → Secrets and variables → Actions`:
 
 - `TELEGRAM_BOT_TOKEN`
-- `TELEGRAM_CHAT_ID`
+- `TELEGRAM_CHANNEL_ID` — числовий ID каналу або public username каналу, наприклад `-1001234567890` або `@my_channel`
+
+Додайте бота до каналу як адміністратора з правом публікувати повідомлення. Для приватного каналу використовуйте числовий ID каналу. Користувачі не реєструються в коді: підписка й відписка керуються самими Telegram-каналами.
 
 У публічному репозиторії не зберігайте жодного токена або chat_id.

@@ -172,10 +172,10 @@ def record_fetch_failure(path: Path, message: str, dry_run: bool) -> None:
         save_state(path, state)
 
 
-def send_telegram_photo(token: str, chat_id: str, text: str, image: bytes) -> None:
+def send_telegram_photo(token: str, channel_id: str, text: str, image: bytes) -> None:
     response = requests.post(
         f"https://api.telegram.org/bot{token}/sendPhoto",
-        data={"chat_id": chat_id, "caption": text},
+        data={"chat_id": channel_id, "caption": text},
         files={"photo": ("schedule.png", image, "image/png")},
         timeout=30,
     )
@@ -249,9 +249,9 @@ def main() -> None:
 
         if args.notify:
             token = os.getenv("TELEGRAM_BOT_TOKEN")
-            chat_id = os.getenv("TELEGRAM_CHAT_ID")
-            if not token or not chat_id:
-                print("Telegram environment variables missing")
+            channel_id = os.getenv("TELEGRAM_CHANNEL_ID")
+            if not token or not channel_id:
+                print("Telegram channel environment variables missing")
                 raise SystemExit(3)
             if notifications:
                 try:
@@ -260,7 +260,7 @@ def main() -> None:
                     from draw_ring import draw_ring
                 for caption, schedule_date, before, after in notifications:
                     image = draw_ring(args.queue, schedule_date, before, after)
-                    send_telegram_photo(token, chat_id, caption, image)
+                    send_telegram_photo(token, channel_id, caption, image)
             else:
                 print("Telegram: сповіщення не надсилалось, змін немає")
 

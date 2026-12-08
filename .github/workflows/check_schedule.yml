@@ -64,7 +64,7 @@ jobs:
         shell: bash
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
           QUEUE: ${{ github.event.inputs.queue || 'GPV2.2' }}
           MODE: ${{ github.event.inputs.mode || 'notify' }}
         run: |

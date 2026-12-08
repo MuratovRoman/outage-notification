@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import Mock, patch
 
 from src.draw_ring import draw_ring
 from src.outage_monitor import (
@@ -9,6 +10,7 @@ from src.outage_monitor import (
     has_reportable_tomorrow,
     merge_changes,
     normalize_intervals,
+    send_telegram_photo,
     time_to_slot,
 )
 from src.site_scraper import expand_status, extract_assignment
@@ -82,6 +84,20 @@ class DisconScheduleTests(unittest.TestCase):
         png = draw_ring("GPV4.1", "2026-12-08", (ON,) * 48, (OFF_CONFIRMED,) * 48)
         self.assertTrue(png.startswith(b"\x89PNG"))
         self.assertGreater(len(png), 1000)
+
+    @patch("src.outage_monitor.requests.post")
+    def test_send_photo_targets_channel_id(self, post_mock):
+        response = Mock()
+        response.ok = True
+        response.json.return_value = {"ok": True}
+        post_mock.return_value = response
+
+        send_telegram_photo("test-token", "-1001234567890", "Тест", b"png")
+
+        post_mock.assert_called_once()
+        call = post_mock.call_args
+        self.assertEqual(call.kwargs["data"]["chat_id"], "-1001234567890")
+        self.assertEqual(call.kwargs["data"]["caption"], "Тест")
 
 
 if __name__ == "__main__":
