@@ -8,7 +8,7 @@ on:
       queue:
         description: "Queue identifier"
         required: true
-        default: "GPV2.2"
+        default: "GPV4.1"
       mode:
         description: "Run mode"
         required: true
