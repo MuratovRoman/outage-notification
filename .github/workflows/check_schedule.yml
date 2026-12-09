@@ -65,7 +65,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
-          QUEUE: ${{ github.event.inputs.queue || 'GPV2.2' }}
+          QUEUE: ${{ github.event.inputs.queue || 'GPV4.1' }}
           MODE: ${{ github.event.inputs.mode || 'notify' }}
         run: |
           STATE="$RUNNER_TEMP/state-worktree/schedule-state.json"
