@@ -43,19 +43,33 @@ def draw_ring(queue: str, schedule_date: str, before: tuple[str, ...] | None, af
             return "#F1C75B"
         return "#71A45F"
 
-    for hour in range(HOUR_COUNT):
-        sector_start = -90 + hour * 15
-        for half in range(2):
-            slot_index = hour * 2 + half
-            draw.pieslice(
-                (center - outer, center - outer, center + outer, center + outer),
-                start=sector_start + half * 7.5,
-                end=sector_start + (half + 1) * 7.5,
-                fill=slot_color(old[slot_index], after[slot_index]),
-            )
+    gap_start = 262.5
+    gap_end = 277.5
+    draw.pieslice(
+        (center - outer, center - outer, center + outer, center + outer),
+        start=gap_start,
+        end=gap_end,
+        fill="#F7F5F0",
+    )
 
-        hour_angle = math.radians(sector_start + 7.5)
-        label_radius = (outer + inner) / 2
+    data_start = gap_end
+    data_span = 345.0
+    slot_angle = data_span / 48
+
+    for slot_index in range(48):
+        slot_start = data_start + slot_index * slot_angle
+        slot_end = slot_start + slot_angle
+        draw.pieslice(
+            (center - outer, center - outer, center + outer, center + outer),
+            start=slot_start,
+            end=slot_end,
+            fill=slot_color(old[slot_index], after[slot_index]),
+        )
+
+    sector_angle = data_span / HOUR_COUNT
+    label_radius = (outer + inner) / 2
+    for hour in range(HOUR_COUNT):
+        hour_angle = math.radians(data_start + hour * sector_angle + sector_angle / 2)
         label_x = center + label_radius * math.cos(hour_angle)
         label_y = center + label_radius * math.sin(hour_angle)
         draw.text(
@@ -68,8 +82,16 @@ def draw_ring(queue: str, schedule_date: str, before: tuple[str, ...] | None, af
             stroke_fill="#F7F5F0",
         )
 
-    for hour in range(HOUR_COUNT):
-        angle = math.radians(-90 + hour * 15)
+    for hour in range(HOUR_COUNT + 1):
+        angle = math.radians(data_start + hour * sector_angle)
+        inner_x = center + inner * math.cos(angle)
+        inner_y = center + inner * math.sin(angle)
+        outer_x = center + outer * math.cos(angle)
+        outer_y = center + outer * math.sin(angle)
+        draw.line((inner_x, inner_y, outer_x, outer_y), fill="#F7F5F0", width=3)
+
+    for angle_degrees in (gap_start, gap_end):
+        angle = math.radians(angle_degrees)
         inner_x = center + inner * math.cos(angle)
         inner_y = center + inner * math.sin(angle)
         outer_x = center + outer * math.cos(angle)
