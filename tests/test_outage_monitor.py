@@ -14,7 +14,7 @@ from src.outage_monitor import (
     send_telegram_photo,
     time_to_slot,
 )
-from src.site_scraper import expand_status, extract_assignment, find_next_fact_row
+from src.site_scraper import expand_status, extract_assignment, fact_epoch_date, find_next_fact_entry
 
 
 class ModelTests(unittest.TestCase):
@@ -111,15 +111,19 @@ class DisconScheduleTests(unittest.TestCase):
         payload = extract_assignment(html, "fact")
         self.assertEqual(payload["today"], 1796680800)
 
-    def test_finds_next_fact_row_without_weekly_preset(self):
+    def test_finds_next_fact_entry_without_weekly_preset(self):
         fact_data = {
             "1796680800": {"GPV4.1": {"1": "no"}},
             "1796767200": {"GPV4.1": {"1": "yes"}},
         }
 
-        row = find_next_fact_row(fact_data, "1796680800")
+        entry = find_next_fact_entry(fact_data, "1796680800")
 
-        self.assertEqual(row, {"GPV4.1": {"1": "yes"}})
+        self.assertEqual(entry, ("1796767200", {"GPV4.1": {"1": "yes"}}))
+
+    def test_converts_fact_epochs_to_kyiv_calendar_dates(self):
+        self.assertEqual(fact_epoch_date("1796680800"), "2026-12-08")
+        self.assertEqual(fact_epoch_date("1796767200"), "2026-12-09")
 
     def test_status_expansion(self):
         self.assertEqual(expand_status("yes"), [ON, ON])

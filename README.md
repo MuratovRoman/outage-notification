@@ -7,7 +7,7 @@
 ```bash
 python -m pip install -r requirements.txt
 python -m playwright install chromium
-python -m src.outage_monitor --queue GPV4.1 --date 2026-12-08 --dry-run
+python -m src.outage_monitor --queue GPV4.1 --dry-run
 python -m unittest discover -s tests -v
 ```
 
@@ -16,7 +16,7 @@ python -m unittest discover -s tests -v
 ```bash
 export TELEGRAM_BOT_TOKEN="токен-від-BotFather"
 export TELEGRAM_CHANNEL_ID="числовий-ID-каналу"
-python -m src.outage_monitor --queue GPV4.1 --date 2026-12-08 --notify
+python -m src.outage_monitor --queue GPV4.1 --notify
 ```
 
 ## GitHub Actions secrets

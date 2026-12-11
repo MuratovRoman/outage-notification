@@ -5,7 +5,6 @@ import json
 import os
 import sys
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Iterable
 
@@ -254,7 +253,6 @@ def send_telegram_photo(token: str, channel_id: str, text: str, image: bytes) ->
 def main() -> None:
     parser = argparse.ArgumentParser(description="DTEK outage schedule monitor")
     parser.add_argument("--queue", default="GPV4.1")
-    parser.add_argument("--date", default=date.today().isoformat())
     parser.add_argument("--state", type=Path, default=Path("schedule-state.json"))
     parser.add_argument("--notify", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
@@ -267,7 +265,7 @@ def main() -> None:
                 from .site_scraper import fetch_payload
             except ImportError:
                 from site_scraper import fetch_payload
-            payload = fetch_payload(args.url, args.queue, args.date)
+            payload = fetch_payload(args.url, args.queue)
         except ImportError:
             raise ScheduleError("Missing site_scraper module")
         except Exception as exc:
@@ -276,27 +274,32 @@ def main() -> None:
             print(f"Schedule fetch error: {exc}")
             raise SystemExit(2) from None
 
+        today_date = payload["today_date"]
         today = payload["today"]
+        tomorrow_date = payload["tomorrow_date"]
         tomorrow = payload["tomorrow"]
 
         state = load_state(args.state)
         days = state.setdefault("days", {})
 
-        today_before = tuple(days[args.date]["slots"]) if args.date in days else None
-        tomorrow_date = (date.fromisoformat(args.date) + timedelta(days=1)).isoformat()
-        tomorrow_before = tuple(days[tomorrow_date]["slots"]) if tomorrow_date in days else None
+        today_before = tuple(days[today_date]["slots"]) if today_date in days else None
+        tomorrow_before = (
+            tuple(days[tomorrow_date]["slots"])
+            if tomorrow_date is not None and tomorrow_date in days
+            else None
+        )
 
         notifications = []
         today_changes = merge_changes(today_before, today)
         if today_before is None or today_changes:
             notifications.append((
-                build_caption(args.queue, args.date, today, today_before, False),
-                args.date,
+                build_caption(args.queue, today_date, today, today_before, False),
+                today_date,
                 today_before,
                 today,
             ))
 
-        if tomorrow and has_reportable_tomorrow(tomorrow):
+        if tomorrow and tomorrow_date is not None and has_reportable_tomorrow(tomorrow):
             tomorrow_changes = merge_changes(tomorrow_before, tomorrow)
             if tomorrow_before is None or tomorrow_changes:
                 notifications.append((
@@ -329,8 +332,8 @@ def main() -> None:
             else:
                 print("Telegram: сповіщення не надсилалось, змін немає")
 
-        days[args.date] = {"slots": list(today)}
-        if tomorrow:
+        days[today_date] = {"slots": list(today)}
+        if tomorrow and tomorrow_date is not None:
             days[tomorrow_date] = {"slots": list(tomorrow)}
         state["consecutive_failures"] = 0
         if not args.dry_run:
