@@ -31,17 +31,17 @@ def draw_ring(queue: str, schedule_date: str, before: tuple[str, ...] | None, af
     def slot_color(old_state: str, new_state: str) -> str:
         if old_state == new_state:
             return {
-                ON: "#77A86B",
+                ON: "#668F5C",
                 OFF_CONFIRMED: "#9E3A42",
                 OFF_POSSIBLE: "#F1C75B",
             }[new_state]
         if new_state == OFF_CONFIRMED:
             return "#D86A70"
         if old_state == OFF_CONFIRMED:
-            return "#71A45F"
+            return "#8DBC7D"
         if new_state == OFF_POSSIBLE:
             return "#F1C75B"
-        return "#71A45F"
+        return "#8DBC7D"
 
     gap_start = 262.5
     gap_end = 277.5
