@@ -1043,10 +1043,10 @@
     },
     "2026-12-28": {
       "slots": [
-        "ON",
-        "ON",
-        "ON",
-        "ON",
+        "OFF_CONFIRMED",
+        "OFF_CONFIRMED",
+        "OFF_CONFIRMED",
+        "OFF_CONFIRMED",
         "OFF_CONFIRMED",
         "OFF_CONFIRMED",
         "OFF_CONFIRMED",
