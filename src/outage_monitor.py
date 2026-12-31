@@ -215,6 +215,12 @@ def build_caption(queue: str, schedule_date: str, slots: tuple[str, ...], before
     return "\n".join(lines)
 
 
+def add_source_note(caption: str, source: str) -> str:
+    if source == "fallback":
+        return f"{caption}\n\nℹ️ Дані отримано з альтернативного джерела."
+    return caption
+
+
 def load_state(path: Path) -> dict:
     if not path.exists():
         return {"version": 1, "days": {}, "consecutive_failures": 0}
@@ -293,7 +299,10 @@ def main() -> None:
         today_changes = merge_changes(today_before, today)
         if today_before is None or today_changes:
             notifications.append((
-                build_caption(args.queue, today_date, today, today_before, False),
+                add_source_note(
+                    build_caption(args.queue, today_date, today, today_before, False),
+                    payload.get("source", "official"),
+                ),
                 today_date,
                 today_before,
                 today,
@@ -303,7 +312,10 @@ def main() -> None:
             tomorrow_changes = merge_changes(tomorrow_before, tomorrow)
             if tomorrow_before is None or tomorrow_changes:
                 notifications.append((
-                    build_caption(args.queue, tomorrow_date, tomorrow, tomorrow_before, True),
+                    add_source_note(
+                        build_caption(args.queue, tomorrow_date, tomorrow, tomorrow_before, True),
+                        payload.get("source", "official"),
+                    ),
                     tomorrow_date,
                     tomorrow_before,
                     tomorrow,

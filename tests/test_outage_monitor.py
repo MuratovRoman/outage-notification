@@ -1,3 +1,4 @@
+import json
 import unittest
 from unittest.mock import Mock, patch
 
@@ -7,6 +8,7 @@ from src.outage_monitor import (
     OFF_POSSIBLE,
     ON,
     SLOT_COUNT,
+    add_source_note,
     has_reportable_tomorrow,
     merge_changes,
     normalize_intervals,
@@ -15,9 +17,11 @@ from src.outage_monitor import (
     time_to_slot,
 )
 from src.site_scraper import (
+    ScheduleFetchError,
     expand_status,
     extract_assignment,
     fact_epoch_date,
+    fetch_payload,
     find_next_fact_entry,
     response_diagnostics,
 )
@@ -110,12 +114,45 @@ class ModelTests(unittest.TestCase):
         self.assertIn("Було: 12:00 – 19:30, 23:00 – 24:00", caption)
         self.assertIn("Разом без світла: 9 год (було 8 год 30 хв)", caption)
 
+    def test_source_note_is_only_added_for_fallback_data(self):
+        caption = "Графік на завтра\nДата: 2026-12-08"
+
+        self.assertEqual(add_source_note(caption, "official"), caption)
+        self.assertEqual(
+            add_source_note(caption, "fallback"),
+            f"{caption}\n\nℹ️ Дані отримано з альтернативного джерела.",
+        )
+
 
 class DisconScheduleTests(unittest.TestCase):
     def test_extract_inline_assignment(self):
         html = 'text\nDisconSchedule.fact = {"today":1796680800,"data":{}};\ntext'
         payload = extract_assignment(html, "fact")
         self.assertEqual(payload["today"], 1796680800)
+
+    @patch("src.site_scraper._fetch_text_http")
+    @patch("src.site_scraper._fetch_html_playwright")
+    def test_fetch_payload_marks_alternative_source(self, html_mock, fallback_mock):
+        fact = {
+            "today": 1796680800,
+            "data": {
+                "1796680800": {
+                    "GPV4.1": {str(hour): "yes" for hour in range(1, 25)}
+                }
+            },
+        }
+        html_mock.side_effect = ScheduleFetchError("blocked")
+        fallback_mock.return_value = json.dumps({"fact": fact})
+
+        payload = fetch_payload(
+            "https://example.test/shutdowns",
+            "GPV4.1",
+            fallback_json_url="https://example.test/fallback.json",
+        )
+
+        self.assertEqual(payload["source"], "fallback")
+        html_mock.assert_called_once()
+        fallback_mock.assert_called_once()
 
     def test_response_diagnostics_report_block_page_without_query_string(self):
         details = response_diagnostics(
