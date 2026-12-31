@@ -14,7 +14,13 @@ from src.outage_monitor import (
     send_telegram_photo,
     time_to_slot,
 )
-from src.site_scraper import expand_status, extract_assignment, fact_epoch_date, find_next_fact_entry
+from src.site_scraper import (
+    expand_status,
+    extract_assignment,
+    fact_epoch_date,
+    find_next_fact_entry,
+    response_diagnostics,
+)
 
 
 class ModelTests(unittest.TestCase):
@@ -110,6 +116,21 @@ class DisconScheduleTests(unittest.TestCase):
         html = 'text\nDisconSchedule.fact = {"today":1796680800,"data":{}};\ntext'
         payload = extract_assignment(html, "fact")
         self.assertEqual(payload["today"], 1796680800)
+
+    def test_response_diagnostics_report_block_page_without_query_string(self):
+        details = response_diagnostics(
+            403,
+            "https://www.dtek-krem.com.ua/ua/shutdowns?secret=value",
+            {"content-type": "text/html", "server": "nginx"},
+            "<html>Incapsula Request unsuccessful</html>",
+        )
+
+        self.assertIn("status=403", details)
+        self.assertIn("host=www.dtek-krem.com.ua", details)
+        self.assertIn("path=/ua/shutdowns", details)
+        self.assertIn("server=nginx", details)
+        self.assertIn("markers=Incapsula, Request unsuccessful", details)
+        self.assertNotIn("secret", details)
 
     def test_finds_next_fact_entry_without_weekly_preset(self):
         fact_data = {

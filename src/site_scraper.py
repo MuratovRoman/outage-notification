@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
+from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo
 
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
@@ -25,7 +26,11 @@ def fetch_payload(url: str, queue: str, timeout_ms: int = 30000) -> dict:
             if response is None:
                 raise ScheduleFetchError("The schedule page did not return a response")
             if response.status >= 400:
-                raise ScheduleFetchError(f"The schedule page returned HTTP {response.status}")
+                html = page.content()
+                raise ScheduleFetchError(
+                    f"The schedule page returned HTTP {response.status} "
+                    f"({response_diagnostics(response.status, response.url, response.headers, html)})"
+                )
             page.wait_for_timeout(min(timeout_ms, 5000))
             html = page.content()
         except PlaywrightTimeoutError as exc:
@@ -35,9 +40,10 @@ def fetch_payload(url: str, queue: str, timeout_ms: int = 30000) -> dict:
 
     fact = extract_assignment(html, "fact")
     if fact is None:
-        if "Incapsula" in html or "_Incapsula_Resource" in html:
-            raise ScheduleFetchError("DTEK returned a protection challenge")
-        raise ScheduleFetchError("Could not find DisconSchedule fact")
+        diagnostics = response_diagnostics(response.status, response.url, response.headers, html)
+        if "incapsula" in html.lower() or "_incapsula_resource" in html.lower():
+            raise ScheduleFetchError(f"DTEK returned a protection challenge ({diagnostics})")
+        raise ScheduleFetchError(f"Could not find DisconSchedule fact ({diagnostics})")
 
     fact_data = fact.get("data", {})
     today_epoch = str(fact.get("today", ""))
@@ -65,6 +71,26 @@ def fetch_payload(url: str, queue: str, timeout_ms: int = 30000) -> dict:
         "tomorrow_date": tomorrow_date,
         "tomorrow": tomorrow_intervals,
     }
+
+
+def response_diagnostics(status: int, url: str, headers: dict[str, str], html: str) -> str:
+    parsed_url = urlsplit(url)
+    markers = (
+        ("Incapsula", "incapsula"),
+        ("_Incapsula_Resource", "_incapsula_resource"),
+        ("Cloudflare", "cloudflare"),
+        ("Access Denied", "access denied"),
+        ("Request unsuccessful", "request unsuccessful"),
+    )
+    found_markers = [label for label, marker in markers if marker in html.lower()]
+    content_type = headers.get("content-type", "unknown")
+    server = headers.get("server", "unknown")
+    marker_text = ", ".join(found_markers) if found_markers else "none"
+    return (
+        f"status={status}, host={parsed_url.hostname or 'unknown'}, "
+        f"path={parsed_url.path or '/'}, content-type={content_type}, "
+        f"server={server}, body-size={len(html)}, markers={marker_text}"
+    )
 
 
 def fact_epoch_date(epoch: str) -> str:
